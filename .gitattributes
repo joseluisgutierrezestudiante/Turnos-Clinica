@@ -1,0 +1,7 @@
+* text=auto eol=crlf
+*.cs text diff=csharp
+*.csproj text
+*.sln text
+*.png binary
+*.jpg binary
+*.ico binary

@@ -1,0 +1,14 @@
+CREATE DATABASE IF NOT EXISTS turnos_clinica
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+CREATE USER IF NOT EXISTS 'turnos_app'@'localhost'  IDENTIFIED BY 'CAMBIA_ESTA_PASSWORD';
+CREATE USER IF NOT EXISTS 'turnos_app'@'127.0.0.1' IDENTIFIED BY 'CAMBIA_ESTA_PASSWORD';
+
+GRANT ALL PRIVILEGES ON turnos_clinica.* TO 'turnos_app'@'localhost';
+GRANT ALL PRIVILEGES ON turnos_clinica.* TO 'turnos_app'@'127.0.0.1';
+
+FLUSH PRIVILEGES;
+
+SELECT USER(), CURRENT_USER();
+SHOW DATABASES LIKE 'turnos_clinica';

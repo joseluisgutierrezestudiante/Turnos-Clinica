@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/backend/" />
+  <Folder Name="/backend/src/">
+    <Project Path="backend/src/TurnosClinica.Api/TurnosClinica.Api.csproj" />
+    <Project Path="backend/src/TurnosClinica.Domain/TurnosClinica.Domain.csproj" />
+    <Project Path="backend/src/TurnosClinica.Infrastructure/TurnosClinica.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/backend/tests/">
+    <Project Path="backend/tests/TurnosClinica.Tests/TurnosClinica.Tests.csproj" />
+  </Folder>
+</Solution>
