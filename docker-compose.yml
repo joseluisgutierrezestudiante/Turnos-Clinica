@@ -1,4 +1,4 @@
-services:
+﻿services:
   mysql:
     image: mysql:8.4
     container_name: turnosclinica-mysql
@@ -9,14 +9,39 @@ services:
       MYSQL_USER: ${MYSQL_USER:-turnos_app}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
     ports:
-      - "3306:3306"
+      - "${MYSQL_PORT:-3306}:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
       interval: 10s
       timeout: 5s
       retries: 10
+      start_period: 20s
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/src/TurnosClinica.Api/Dockerfile
+    container_name: turnosclinica-api
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      ASPNETCORE_URLS: http://+:8080
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+      ConnectionStrings__Default: Server=mysql;Port=3306;Database=${MYSQL_DATABASE:-turnos_clinica};User=${MYSQL_USER:-turnos_app};Password=${MYSQL_PASSWORD}
+      Jwt__Issuer: ${JWT_ISSUER:-TurnosClinica}
+      Jwt__Audience: ${JWT_AUDIENCE:-TurnosClinicaFrontend}
+      Jwt__Key: ${JWT_KEY}
+      Jwt__AccessTokenMinutes: ${JWT_ACCESS_TOKEN_MINUTES:-60}
+      Jwt__RefreshTokenDays: ${JWT_REFRESH_TOKEN_DAYS:-7}
+      Cors__Origenes__0: ${CORS_ORIGIN_0:-http://localhost:5031}
+      Cors__Origenes__1: ${CORS_ORIGIN_1:-http://localhost:4200}
+    ports:
+      - "${API_PORT:-5031}:8080"
 
 volumes:
   mysql_data:

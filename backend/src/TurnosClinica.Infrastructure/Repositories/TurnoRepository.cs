@@ -140,8 +140,7 @@ public class TurnoRepository : ITurnoRepository
         }
 
         await _db.Database
-            .SqlQuery<int>($"SELECT Id AS Value FROM doctores WHERE Id = {doctorId} FOR UPDATE")
-            .SingleAsync(ct);
+            .ExecuteSqlInterpolatedAsync($"SELECT Id FROM doctores WHERE Id = {doctorId} FOR UPDATE", ct);
     }
 
     public async Task BloquearConsultorioAsync(int consultorioId, CancellationToken ct = default)
@@ -152,24 +151,25 @@ public class TurnoRepository : ITurnoRepository
         }
 
         await _db.Database
-            .SqlQuery<int>($"SELECT Id AS Value FROM consultorios WHERE Id = {consultorioId} FOR UPDATE")
-            .SingleAsync(ct);
+            .ExecuteSqlInterpolatedAsync($"SELECT Id FROM consultorios WHERE Id = {consultorioId} FOR UPDATE", ct);
     }
 
     public async Task<string> GenerarCodigoAsync(DateTime fecha, CancellationToken ct = default)
     {
         var prefijo = $"T-{fecha.Year}-";
 
-        var codigos = await _db.Turnos
+        var ultimo = await _db.Turnos
             .Where(t => t.Codigo.StartsWith(prefijo))
+            .OrderByDescending(t => t.Codigo)
             .Select(t => t.Codigo)
-            .ToListAsync(ct);
+            .FirstOrDefaultAsync(ct);
 
         var siguiente = 1;
 
-        foreach (var codigo in codigos)
+        if (!string.IsNullOrEmpty(ultimo))
         {
-            if (int.TryParse(codigo.AsSpan(prefijo.Length), out var numero) && numero >= siguiente)
+            var parte = ultimo.AsSpan(prefijo.Length);
+            if (int.TryParse(parte, out var numero) && numero >= siguiente)
             {
                 siguiente = numero + 1;
             }

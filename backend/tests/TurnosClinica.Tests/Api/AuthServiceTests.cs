@@ -237,7 +237,7 @@ public class AuthServiceTests
             Key = new string('k', 64),
             AccessTokenMinutes = 60,
             RefreshTokenDays = 7
-        })));
+        })), new LoginAttemptStore());
 
     private static User AgregarUsuario(
         ClinicaDbContext db,

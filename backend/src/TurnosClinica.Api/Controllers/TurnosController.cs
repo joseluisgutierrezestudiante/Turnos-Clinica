@@ -1,3 +1,4 @@
+using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TurnosClinica.Api.Authorization;
@@ -5,6 +6,7 @@ using TurnosClinica.Api.Dtos.Common;
 using TurnosClinica.Api.Dtos.Turnos;
 using TurnosClinica.Api.Extensions;
 using TurnosClinica.Api.Services;
+using TurnosClinica.Api.Validators;
 using TurnosClinica.Domain.Enums;
 using TurnosClinica.Domain.Exceptions;
 using TurnosClinica.Domain.Interfaces;
@@ -16,10 +18,20 @@ namespace TurnosClinica.Api.Controllers;
 public sealed class TurnosController : ControllerBase
 {
     private readonly TurnosService _turnos;
+    private readonly IValidator<TurnoRequest> _turnoValidator;
+    private readonly IValidator<ReprogramarRequest> _reprogramarValidator;
+    private readonly IValidator<CancelarRequest> _cancelarValidator;
 
-    public TurnosController(TurnosService turnos)
+    public TurnosController(
+        TurnosService turnos,
+        IValidator<TurnoRequest> turnoValidator,
+        IValidator<ReprogramarRequest> reprogramarValidator,
+        IValidator<CancelarRequest> cancelarValidator)
     {
         _turnos = turnos;
+        _turnoValidator = turnoValidator;
+        _reprogramarValidator = reprogramarValidator;
+        _cancelarValidator = cancelarValidator;
     }
 
     [HttpGet]
@@ -63,8 +75,22 @@ public sealed class TurnosController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<TurnoDto>> Crear(TurnoRequest peticion, CancellationToken ct) =>
-        Ok(await _turnos.AgendarAsync(peticion, Actor(), ct));
+    public async Task<ActionResult<TurnoDto>> Crear(TurnoRequest peticion, CancellationToken ct)
+    {
+        var validacion = await _turnoValidator.ValidateAsync(peticion, ct);
+
+        if (!validacion.IsValid)
+        {
+            foreach (var error in validacion.Errors)
+            {
+                ModelState.AddModelError(error.PropertyName, error.ErrorMessage);
+            }
+
+            return ValidationProblem(ModelState);
+        }
+
+        return Ok(await _turnos.AgendarAsync(peticion, Actor(), ct));
+    }
 
     [HttpPatch("{id:int}/confirmar")]
     [Authorize(Policy = Politicas.Clinica)]
@@ -75,16 +101,44 @@ public sealed class TurnosController : ControllerBase
     public async Task<ActionResult<TurnoDto>> Cancelar(
         int id,
         CancelarRequest peticion,
-        CancellationToken ct) =>
-        Ok(await _turnos.CancelarAsync(id, peticion, Actor(), ct));
+        CancellationToken ct)
+    {
+        var validacion = await _cancelarValidator.ValidateAsync(peticion, ct);
+
+        if (!validacion.IsValid)
+        {
+            foreach (var error in validacion.Errors)
+            {
+                ModelState.AddModelError(error.PropertyName, error.ErrorMessage);
+            }
+
+            return ValidationProblem(ModelState);
+        }
+
+        return Ok(await _turnos.CancelarAsync(id, peticion, Actor(), ct));
+    }
 
     [HttpPatch("{id:int}/reprogramar")]
     [Authorize(Policy = Politicas.Clinica)]
     public async Task<ActionResult<TurnoDto>> Reprogramar(
         int id,
         ReprogramarRequest peticion,
-        CancellationToken ct) =>
-        Ok(await _turnos.ReprogramarAsync(id, peticion, Actor(), ct));
+        CancellationToken ct)
+    {
+        var validacion = await _reprogramarValidator.ValidateAsync(peticion, ct);
+
+        if (!validacion.IsValid)
+        {
+            foreach (var error in validacion.Errors)
+            {
+                ModelState.AddModelError(error.PropertyName, error.ErrorMessage);
+            }
+
+            return ValidationProblem(ModelState);
+        }
+
+        return Ok(await _turnos.ReprogramarAsync(id, peticion, Actor(), ct));
+    }
 
     [HttpPatch("{id:int}/atender")]
     [Authorize(Policy = Politicas.Clinica)]

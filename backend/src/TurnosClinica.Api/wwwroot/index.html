@@ -1,237 +1,387 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="es">
 <head>
-
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TurnosClinica</title>
-  <meta name="description" content="Gestión de turnos clínicos.">
+  <meta name="color-scheme" content="light">
+  <title>TurnosClinica · Consola operativa</title>
+  <meta name="description" content="Gestión operativa de turnos clínicos.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="app">
+  <div class="app" id="app">
     <aside class="sidebar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" width="20" height="20"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span class="brand-cross"></span>
         </div>
-        <div>
+        <div class="brand-copy">
           <p class="brand-name">TurnosClinica</p>
-          <p class="brand-sub">Administración de agenda</p>
+          <p class="brand-sub">Consola operativa</p>
         </div>
       </div>
 
-      <nav class="nav" id="nav">
-        <button class="nav-item active" data-view="dashboard" type="button">Inicio</button>
-        <button class="nav-item" data-view="turnos" type="button">Turnos</button>
-        <button class="nav-item" data-view="nuevo" type="button">Nuevo turno</button>
-      </nav>
+      <div class="sidebar-block">
+        <p class="sidebar-label">Navegación</p>
+        <nav class="nav" id="nav" aria-label="Principal">
+          <button class="nav-item active" data-view="dashboard" aria-current="page">
+            <span class="nav-index" aria-hidden="true">01</span>
+            <span class="nav-label">Inicio</span>
+          </button>
+          <button class="nav-item" data-view="turnos">
+            <span class="nav-index" aria-hidden="true">02</span>
+            <span class="nav-label">Turnos</span>
+          </button>
+          <button class="nav-item" data-view="nuevo">
+            <span class="nav-index" aria-hidden="true">03</span>
+            <span class="nav-label">Nuevo turno</span>
+          </button>
+        </nav>
+      </div>
 
       <div class="sidebar-foot">
+        <p class="sidebar-label">Sesión</p>
         <div class="session-card">
-          <p class="session-label">Usuario</p>
-          <p class="session-name" id="sessionName">No autenticado</p>
-          <p class="session-role" id="sessionRole">Iniciá sesión para operar</p>
+          <div class="session-avatar" aria-hidden="true">
+            <span class="material-symbols-outlined" aria-hidden="true">person</span>
+          </div>
+          <div class="session-meta">
+            <p class="session-name" id="sessionName">Sin sesión</p>
+            <p class="session-role" id="sessionRole">Iniciá sesión para operar</p>
+          </div>
         </div>
-        <button class="btn btn-ghost btn-block hidden" id="btnLogout" type="button">Cerrar sesión</button>
+        <button class="btn btn-ghost btn-block hidden" id="btnLogout" type="button">
+          <span class="material-symbols-outlined btn-icon-glyph" aria-hidden="true">logout</span>
+          <span>Cerrar sesión</span>
+        </button>
       </div>
     </aside>
+    <button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="Cerrar menú" tabindex="-1"></button>
 
-    <main class="main">
+    <div class="main">
       <header class="topbar">
-        <div>
-          <p class="eyebrow">Sistema de turnos</p>
-          <h1 class="page-title" id="pageTitle">Inicio</h1>
-          <p class="page-sub" id="pageSub">Resumen operativo de la clínica.</p>
+        <div class="topbar-left">
+          <button class="btn-icon mobile-menu-btn" id="btnMenu" type="button" aria-label="Abrir menú" aria-controls="nav" aria-expanded="false">
+            <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+          </button>
+          <div class="topbar-copy">
+            <p class="eyebrow">Sistema de turnos</p>
+            <h1 class="page-title" id="pageTitle">Inicio</h1>
+            <p class="page-sub" id="pageSub">Resumen operativo de la clínica.</p>
+          </div>
         </div>
-        <div class="api-pill" id="apiPill" title="Estado de la API">
-          <span class="dot" id="apiDot"></span>
-          <span id="apiText">API: verificando…</span>
+        <div class="topbar-status">
+          <div class="api-pill" id="apiPill" title="Estado de conexión con la API">
+            <span class="dot" id="apiDot" aria-hidden="true"></span>
+            <span class="api-pill-label">API</span>
+            <span class="api-pill-state" id="apiText">verificando</span>
+          </div>
+          <p class="today-label mono" id="todayLabel"></p>
         </div>
       </header>
 
-      <section class="view" id="view-dashboard">
-        <div class="stats">
-          <article class="stat-card">
-            <p class="stat-label">Turnos visibles</p>
-            <p class="stat-value" id="statTotal">—</p>
-            <p class="stat-hint">Según rol y filtros</p>
-          </article>
-          <article class="stat-card">
-            <p class="stat-label">Pendientes</p>
-            <p class="stat-value" id="statPendientes">—</p>
-            <p class="stat-hint">Por confirmar o atender</p>
-          </article>
-          <article class="stat-card">
-            <p class="stat-label">Confirmados</p>
-            <p class="stat-value" id="statConfirmados">—</p>
-            <p class="stat-hint">Listos para atención</p>
-          </article>
-          <article class="stat-card">
-            <p class="stat-label">Hoy</p>
-            <p class="stat-value" id="statHoy">—</p>
-            <p class="stat-hint" id="todayLabel"></p>
-          </article>
-        </div>
+      <main class="content">
 
-        <div class="panel-grid">
-          <section class="panel">
-            <div class="panel-head">
-              <div>
-                <h2 class="panel-title">Próximos turnos</h2>
-                <p class="panel-sub">Vista rápida de la agenda.</p>
-              </div>
-              <button class="btn btn-ghost btn-sm" id="btnRefreshDash" type="button">Actualizar</button>
+        <section class="view" id="view-dashboard">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Resumen</p>
+              <h2 class="section-title">Estado general</h2>
             </div>
-            <div class="table-wrap">
-              <table class="table">
-                <thead>
-                  <tr><th>Código</th><th>Fecha</th><th>Paciente</th><th>Doctor</th><th>Estado</th></tr>
-                </thead>
-                <tbody id="dashTurnosBody">
-                  <tr><td colspan="5" class="empty">Iniciá sesión para ver turnos.</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </section>
+            <button class="btn btn-secondary btn-sm" id="btnRefreshDash" type="button">
+              <span class="material-symbols-outlined btn-icon-glyph" aria-hidden="true">refresh</span>
+              <span>Actualizar</span>
+            </button>
+          </div>
 
-          <section class="panel" id="loginPanel">
-            <div class="panel-head">
-              <div>
-                <h2 class="panel-title">Acceso</h2>
-                <p class="panel-sub">Ingresá con tu usuario.</p>
+          <div class="stats-grid">
+            <article class="stat">
+              <div class="stat-top">
+                <p class="stat-label">Turnos hoy</p>
+                <span class="stat-icon" aria-hidden="true"><span class="material-symbols-outlined">today</span></span>
               </div>
-            </div>
-            <div id="loginPanelBody">
-              <form class="form" id="loginForm" autocomplete="on">
-                <label class="field">
-                  <span>Email</span>
-                  <input class="input" type="email" id="loginEmail" placeholder="admin@clinica.com" required>
-                </label>
-                <label class="field">
-                  <span>Contraseña</span>
-                  <input class="input" type="password" id="loginPassword" placeholder="Contraseña" required>
-                </label>
-                <p class="form-error" id="loginError" role="alert" aria-live="polite"></p>
-                <button class="btn btn-primary btn-block" type="submit" id="btnLogin">Ingresar</button>
-              </form>
-              <div class="demo-box">
-                <p class="demo-title">Usuarios demo</p>
-                <div class="demo-list">
-                  <button type="button" class="demo-chip" data-email="admin@clinica.com" data-pass="Admin123*">Admin</button>
-                  <button type="button" class="demo-chip" data-email="laura.mendez@clinica.com" data-pass="Doctor123*">Doctor</button>
-                  <button type="button" class="demo-chip" data-email="recepcion@clinica.com" data-pass="Recepcion123*">Recepción</button>
-                  <button type="button" class="demo-chip" data-email="paciente@clinica.com" data-pass="Paciente123*">Paciente</button>
+              <p class="stat-value mono" id="statHoy">0</p>
+              <p class="stat-hint">Agenda del día</p>
+            </article>
+            <article class="stat">
+              <div class="stat-top">
+                <p class="stat-label">Pendientes</p>
+                <span class="stat-icon" aria-hidden="true"><span class="material-symbols-outlined">schedule</span></span>
+              </div>
+              <p class="stat-value mono" id="statPendientes">0</p>
+              <p class="stat-hint">Según rol y filtros</p>
+            </article>
+            <article class="stat">
+              <div class="stat-top">
+                <p class="stat-label">Confirmados</p>
+                <span class="stat-icon" aria-hidden="true"><span class="material-symbols-outlined">check_circle</span></span>
+              </div>
+              <p class="stat-value mono" id="statConfirmados">0</p>
+              <p class="stat-hint">Listos para atención</p>
+            </article>
+            <article class="stat">
+              <div class="stat-top">
+                <p class="stat-label">Total visible</p>
+                <span class="stat-icon" aria-hidden="true"><span class="material-symbols-outlined">list_alt</span></span>
+              </div>
+              <p class="stat-value mono" id="statTotal">0</p>
+              <p class="stat-hint">En la vista actual</p>
+            </article>
+          </div>
+
+          <div class="dashboard-layout">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <p class="eyebrow">Agenda</p>
+                  <h2 class="panel-title">Próximos turnos</h2>
+                  <p class="panel-sub">Vista rápida de la agenda activa.</p>
                 </div>
               </div>
+              <div class="table-wrap">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>Código</th>
+                      <th>Fecha / hora</th>
+                      <th>Paciente</th>
+                      <th>Doctor</th>
+                      <th>Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashTurnosBody">
+                    <tr><td colspan="5" class="empty">Iniciá sesión para ver turnos.</td></tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
-            <div id="loginPanelSession" class="session-summary hidden">
-              <p class="session-summary-title">Sesión activa</p>
-              <p class="session-summary-text" id="loginSessionText">Ya ingresaste. Podés operar desde el menú.</p>
-              <button class="btn btn-ghost" id="btnLogoutSecondary" type="button">Cerrar sesión</button>
-            </div>
-          </section>
-        </div>
-      </section>
 
-      <section class="view hidden" id="view-turnos">
-        <section class="panel">
-          <div class="panel-head panel-head-wrap">
-            <div>
-              <h2 class="panel-title">Agenda de turnos</h2>
-              <p class="panel-sub">Listado con filtros y paginación.</p>
-            </div>
-            <form class="filters" id="filtersForm">
-              <label class="field field-inline"><span>Desde</span><input class="input" type="date" id="fDesde"></label>
-              <label class="field field-inline"><span>Hasta</span><input class="input" type="date" id="fHasta"></label>
-              <label class="field field-inline"><span>Estado</span>
-                <select class="input" id="fEstado">
-                  <option value="">Todos</option>
-                  <option value="PENDIENTE">Pendiente</option>
-                  <option value="CONFIRMADA">Confirmada</option>
-                  <option value="EN_ATENCION">En atención</option>
-                  <option value="ATENDIDA">Atendida</option>
-                  <option value="CANCELADA">Cancelada</option>
-                  <option value="NO_ASISTIO">No asistió</option>
-                </select>
-              </label>
-              <button class="btn btn-primary btn-sm" id="btnBuscarTurnos" type="submit">Buscar</button>
-            </form>
-          </div>
-          <div class="table-wrap">
-            <table class="table">
-              <thead>
-                <tr><th>Código</th><th>Fecha / hora</th><th>Paciente</th><th>Doctor</th><th>Servicio</th><th>Estado</th><th>Acciones</th></tr>
-              </thead>
-              <tbody id="turnosBody">
-                <tr><td colspan="7" class="empty">Cargá turnos para ver resultados.</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="table-foot">
-            <p class="muted" id="turnosMeta">0 resultados</p>
-            <div class="pagination">
-              <button class="btn btn-ghost btn-sm" id="btnPrevPage" type="button">Anterior</button>
-              <span class="page-indicator" id="pageIndicator">Página 1 de 1</span>
-              <button class="btn btn-ghost btn-sm" id="btnNextPage" type="button">Siguiente</button>
+            <div class="panel panel-aside">
+              <div class="panel-head">
+                <div>
+                  <p class="eyebrow">Acceso</p>
+                  <h2 class="panel-title">Iniciar sesión</h2>
+                  <p class="panel-sub">Usá tu cuenta operativa.</p>
+                </div>
+              </div>
+              <div class="panel-body" id="loginPanelBody">
+                <form id="loginForm" class="form" novalidate>
+                  <label class="field">
+                    <span class="field-label">Email</span>
+                    <input class="input" type="email" id="loginEmail" autocomplete="username" placeholder="nombre@clinica.com" required>
+                  </label>
+                  <label class="field">
+                    <span class="field-label">Contraseña</span>
+                    <input class="input" type="password" id="loginPassword" autocomplete="current-password" placeholder="Ingresá tu contraseña" required>
+                  </label>
+                  <p class="form-error" id="loginError" role="alert" aria-live="polite"></p>
+                  <button class="btn btn-primary btn-block" type="submit" id="btnLogin">Ingresar</button>
+                </form>
+                <div class="demo-block">
+                  <p class="demo-label">Accesos de prueba</p>
+                  <div class="demo-list">
+                    <button type="button" class="demo-chip" data-email="admin@clinica.com"><span class="demo-role">Admin</span><span class="demo-email mono">admin@clinica.com</span></button>
+                    <button type="button" class="demo-chip" data-email="recepcion@clinica.com"><span class="demo-role">Recepción</span><span class="demo-email mono">recepcion@clinica.com</span></button>
+                    <button type="button" class="demo-chip" data-email="doctor@clinica.com"><span class="demo-role">Doctor</span><span class="demo-email mono">doctor@clinica.com</span></button>
+                    <button type="button" class="demo-chip" data-email="paciente@clinica.com"><span class="demo-role">Paciente</span><span class="demo-email mono">paciente@clinica.com</span></button>
+                  </div>
+                  <p class="demo-note">Contraseña demo: la indicada en el README.</p>
+                </div>
+              </div>
+              <div class="panel-body hidden" id="loginPanelSession">
+                <div class="session-summary">
+                  <div class="session-summary-mark" aria-hidden="true">
+                    <span class="material-symbols-outlined">verified_user</span>
+                  </div>
+                  <p class="session-summary-title">Sesión activa</p>
+                  <p class="session-summary-text" id="loginSessionText">Ya ingresaste. Podés operar desde el menú.</p>
+                </div>
+                <button class="btn btn-secondary btn-block" id="btnLogoutSecondary" type="button">Cerrar sesión</button>
+              </div>
             </div>
           </div>
         </section>
-      </section>
 
-      <section class="view hidden" id="view-nuevo">
-        <div class="panel-grid">
-          <section class="panel">
-            <div class="panel-head">
-              <div>
-                <h2 class="panel-title">Agendar turno</h2>
-                <p class="panel-sub">Seleccioná un horario disponible y confirmá la reserva.</p>
+        <section class="view hidden" id="view-turnos">
+          <div class="section-head section-head-row">
+            <div>
+              <p class="eyebrow">Operación</p>
+              <h2 class="section-title">Agenda de turnos</h2>
+            </div>
+            <div class="section-head-actions">
+              <button class="btn btn-primary" id="btnNuevoTurno" type="button">
+                <span class="material-symbols-outlined btn-icon-glyph" aria-hidden="true">add</span>
+                <span>Nuevo turno</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head panel-head-filters">
+              <form id="filtersForm" class="filters" aria-label="Filtros de agenda">
+                <label class="field field-inline">
+                  <span class="field-label">Desde</span>
+                  <input class="input" type="date" id="fDesde">
+                </label>
+                <label class="field field-inline">
+                  <span class="field-label">Hasta</span>
+                  <input class="input" type="date" id="fHasta">
+                </label>
+                <label class="field field-inline">
+                  <span class="field-label">Estado</span>
+                  <select class="input" id="fEstado">
+                    <option value="">Todos</option>
+                    <option value="PENDIENTE">Pendiente</option>
+                    <option value="CONFIRMADA">Confirmada</option>
+                    <option value="EN_ATENCION">En atención</option>
+                    <option value="ATENDIDA">Atendida</option>
+                    <option value="CANCELADA">Cancelada</option>
+                    <option value="NO_ASISTIO">No asistió</option>
+                  </select>
+                </label>
+                <div class="filter-actions">
+                  <button class="btn btn-secondary" type="submit">Filtrar</button>
+                  <button class="btn btn-ghost" type="button" id="btnLimpiarFiltros">Limpiar</button>
+                </div>
+              </form>
+            </div>
+            <div class="table-wrap">
+              <table class="table table-ops">
+                <thead>
+                  <tr>
+                    <th>Código</th>
+                    <th>Fecha / hora</th>
+                    <th>Paciente</th>
+                    <th>Doctor</th>
+                    <th>Servicio</th>
+                    <th>Estado</th>
+                    <th class="th-actions">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="turnosBody">
+                  <tr><td colspan="7" class="empty">Cargá turnos para ver resultados.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-foot">
+              <p class="table-meta" id="turnosMeta">0 turnos</p>
+              <div class="pagination">
+                <button class="btn btn-ghost btn-sm" id="btnPrevPage" type="button">Anterior</button>
+                <span class="page-indicator mono" id="pageIndicator">Página 1 de 1</span>
+                <button class="btn btn-ghost btn-sm" id="btnNextPage" type="button">Siguiente</button>
               </div>
             </div>
-            <form class="form" id="turnoForm">
-              <label class="field"><span>Doctor</span><select class="input" id="tDoctor" required></select></label>
-              <label class="field"><span>Servicio</span><select class="input" id="tServicio" required></select></label>
-              <label class="field"><span>Paciente</span><select class="input" id="tPaciente" required></select></label>
-              <label class="field"><span>Fecha</span><input class="input" type="date" id="tFecha" required></label>
-              <div class="field">
-                <span>Horarios disponibles</span>
-                <div class="slots" id="slots"><p class="muted">Seleccioná doctor, servicio y fecha.</p></div>
-              </div>
-              <label class="field"><span>Motivo (opcional)</span><input class="input" type="text" id="tMotivo" maxlength="250" placeholder="Control, consulta, etc."></label>
-              <p class="form-error" id="turnoError" role="alert" aria-live="polite"></p>
-              <p class="form-ok" id="turnoOk" aria-live="polite"></p>
-              <button class="btn btn-primary btn-block" type="submit" id="btnCrearTurno" disabled>Confirmar reserva</button>
-            </form>
-          </section>
+          </div>
+        </section>
 
-          <section class="panel panel-muted">
-            <div class="panel-head">
-              <div>
-                <h2 class="panel-title">Criterios de agenda</h2>
-                <p class="panel-sub">Reglas aplicadas por el backend.</p>
-              </div>
+        <section class="view hidden" id="view-nuevo">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Operación</p>
+              <h2 class="section-title">Nuevo turno</h2>
+              <p class="section-sub">Seleccioná un horario disponible y confirmá la reserva.</p>
             </div>
-            <dl class="info-list">
-              <div class="info-item"><dt>Disponibilidad</dt><dd>Calculada según horario del doctor, duración del servicio, ausencias aprobadas y turnos activos.</dd></div>
-              <div class="info-item"><dt>Conflictos</dt><dd>La reserva valida solapes y bloquea la asignación para evitar doble turno.</dd></div>
-              <div class="info-item"><dt>Estados</dt><dd>Pendiente, confirmada, en atención, atendida, cancelada o no asistió.</dd></div>
-              <div class="info-item"><dt>Acceso</dt><dd>Autenticación JWT con refresh en cookie HttpOnly y control por rol.</dd></div>
-            </dl>
-          </section>
-        </div>
-      </section>
+          </div>
+
+          <div class="panel">
+            <div class="panel-body">
+              <form id="turnoForm" class="form" novalidate>
+                <div class="form-grid">
+                  <label class="field">
+                    <span class="field-label">Paciente</span>
+                    <select class="input" id="tPaciente" required></select>
+                  </label>
+                  <label class="field">
+                    <span class="field-label">Doctor</span>
+                    <select class="input" id="tDoctor" required></select>
+                  </label>
+                  <label class="field">
+                    <span class="field-label">Servicio</span>
+                    <select class="input" id="tServicio" required></select>
+                  </label>
+                  <label class="field">
+                    <span class="field-label">Fecha</span>
+                    <input class="input" type="date" id="tFecha" required>
+                  </label>
+                  <label class="field field-span-2">
+                    <span class="field-label">Motivo de consulta <span class="muted">(opcional)</span></span>
+                    <textarea class="input input-textarea" id="tMotivo" rows="3" placeholder="Ej. control, dolor, seguimiento…"></textarea>
+                  </label>
+                </div>
+
+                <div class="slots-block">
+                  <div class="slots-head">
+                    <div>
+                      <p class="field-label">Horarios disponibles</p>
+                      <p class="slots-hint" id="slotsHint">Seleccioná doctor, servicio y fecha.</p>
+                    </div>
+                    <div class="slots-legend" aria-hidden="true">
+                      <span class="legend-item"><span class="legend-dot"></span>Disponible</span>
+                      <span class="legend-item"><span class="legend-dot selected"></span>Seleccionado</span>
+                    </div>
+                  </div>
+                  <div class="slots" id="slots" aria-label="Horarios disponibles" role="group"></div>
+                </div>
+
+                <p class="form-error" id="turnoError" role="alert" aria-live="polite"></p>
+                <p class="form-ok" id="turnoOk" role="status" aria-live="polite"></p>
+
+                <div class="form-actions">
+                  <button type="button" class="btn btn-ghost" id="btnCancelarNuevo">Cancelar</button>
+                  <button type="submit" class="btn btn-primary" id="btnCrearTurno">Confirmar turno</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div class="info-grid">
+            <div class="info-card">
+              <p class="info-card-label">Disponibilidad real</p>
+              <p class="info-card-text">Se calcula según horario del doctor, duración del servicio, ausencias aprobadas y turnos activos.</p>
+            </div>
+            <div class="info-card">
+              <p class="info-card-label">Asignación segura</p>
+              <p class="info-card-text">La reserva valida solapes y bloquea la asignación para evitar doble turno en el mismo recurso.</p>
+            </div>
+          </div>
+        </section>
+      </main>
 
       <footer class="footer">
-        <span>TurnosClinica</span>
-        <span class="muted">API .NET 10 · MySQL 8</span>
+        <p class="footer-left"><span class="footer-brand">TurnosClinica</span><span class="footer-sep" aria-hidden="true">/</span><span class="footer-muted">Gestión operativa de turnos clínicos.</span></p>
+        <p class="footer-right mono">v1.0</p>
       </footer>
-    </main>
+    </div>
   </div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js"></script>
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <section class="receipt" id="receipt" aria-label="Comprobante de turno">
+    <div class="receipt-head">
+      <div>
+        <p class="receipt-brand">TurnosClinica</p>
+        <p class="receipt-sub">Comprobante de turno</p>
+      </div>
+      <div class="receipt-head-right">
+        <p class="receipt-code-label">Código</p>
+        <p class="receipt-code mono" id="rCodigo">-</p>
+      </div>
+    </div>
+    <dl class="receipt-grid">
+      <div class="receipt-field"><dt>Paciente</dt><dd id="rPaciente">-</dd></div>
+      <div class="receipt-field"><dt>Doctor</dt><dd id="rDoctor">-</dd></div>
+      <div class="receipt-field"><dt>Servicio</dt><dd id="rServicio">-</dd></div>
+      <div class="receipt-field"><dt>Fecha y hora</dt><dd id="rFecha" class="mono">-</dd></div>
+      <div class="receipt-field"><dt>Estado</dt><dd id="rEstado">-</dd></div>
+      <div class="receipt-field receipt-field-full"><dt>Motivo / nota</dt><dd id="rMotivo">-</dd></div>
+    </dl>
+    <p class="receipt-foot">Presentar este comprobante en recepción si se solicita. Comprobante generado por el sistema.</p>
+  </section>
+
+  <script src="app.js"></script>
 </body>
 </html>

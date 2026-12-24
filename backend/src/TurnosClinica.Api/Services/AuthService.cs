@@ -9,13 +9,18 @@ namespace TurnosClinica.Api.Services;
 
 public sealed class AuthService
 {
+    private const int MaximoFallos = 5;
+    private static readonly TimeSpan Bloqueo = TimeSpan.FromMinutes(15);
+
     private readonly ClinicaDbContext _db;
     private readonly TokenService _tokens;
+    private readonly LoginAttemptStore _intentos;
 
-    public AuthService(ClinicaDbContext db, TokenService tokens)
+    public AuthService(ClinicaDbContext db, TokenService tokens, LoginAttemptStore intentos)
     {
         _db = db;
         _tokens = tokens;
+        _intentos = intentos;
     }
 
     public async Task<(AuthResponse Respuesta, string RefreshToken)> LoginAsync(
@@ -24,18 +29,34 @@ public sealed class AuthService
         CancellationToken ct)
     {
         var email = peticion.Email.Trim().ToLowerInvariant();
+        var ahora = DateTime.UtcNow;
+
+        if (_intentos.EstaBloqueado(email, ahora, out var restante))
+        {
+            throw new NoAutenticadoException(
+                $"Demasiados intentos fallidos. Cuenta bloqueada por {(int)restante.TotalMinutes} minutos.");
+        }
 
         var usuario = await _db.Usuarios
             .Include(u => u.Doctor)
             .Include(u => u.Paciente)
             .FirstOrDefaultAsync(u => u.Email == email, ct);
 
-        if (usuario is null || !usuario.Activo || !BCrypt.Net.BCrypt.Verify(peticion.Password, usuario.PasswordHash))
+        if (usuario is null || !usuario.Activo)
         {
+            _intentos.RegistrarFallo(email, ahora, MaximoFallos, Bloqueo);
             throw new NoAutenticadoException("Email o contraseña incorrectos.");
         }
 
-        usuario.UltimoAcceso = DateTime.UtcNow;
+        if (!BCrypt.Net.BCrypt.Verify(peticion.Password, usuario.PasswordHash))
+        {
+            _intentos.RegistrarFallo(email, ahora, MaximoFallos, Bloqueo);
+            throw new NoAutenticadoException("Email o contraseña incorrectos.");
+        }
+
+        _intentos.Reiniciar(email);
+
+        usuario.UltimoAcceso = ahora;
 
         var refresh = EmitirRefreshToken(usuario, ip);
 

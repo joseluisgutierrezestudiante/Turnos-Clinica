@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
@@ -17,11 +18,13 @@ public sealed class AuthController : ControllerBase
 
     private readonly AuthService _auth;
     private readonly JwtOptions _jwt;
+    private readonly IHostEnvironment _entorno;
 
-    public AuthController(AuthService auth, IOptions<JwtOptions> jwt)
+    public AuthController(AuthService auth, IOptions<JwtOptions> jwt, IHostEnvironment entorno)
     {
         _auth = auth;
         _jwt = jwt.Value;
+        _entorno = entorno;
     }
 
     [HttpPost("login")]
@@ -72,7 +75,7 @@ public sealed class AuthController : ControllerBase
         Response.Cookies.Append(CookieRefresh, refresh, new CookieOptions
         {
             HttpOnly = true,
-            Secure = Request.IsHttps,
+            Secure = !_entorno.IsDevelopment(),
             SameSite = SameSiteMode.Lax,
             Path = "/api/auth",
             Expires = DateTimeOffset.UtcNow.AddDays(_jwt.RefreshTokenDays)

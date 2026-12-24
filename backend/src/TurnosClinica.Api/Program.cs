@@ -1,4 +1,6 @@
 ﻿using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.DependencyInjection;
 using Scalar.AspNetCore;
 using Serilog;
 using TurnosClinica.Api.Extensions;
@@ -18,6 +20,9 @@ try
         .ReadFrom.Configuration(contexto.Configuration)
         .Enrich.FromLogContext());
 
+    builder.Services.Configure<ForwardedHeadersOptions>(opciones => opciones.ForwardedHeaders = ForwardedHeaders.All);
+    builder.Services.AddSingleton<LoginAttemptStore>();
+
     builder.Services.AddServiciosApi(builder.Configuration);
 
     builder.Services.AddHealthChecks()
@@ -25,19 +30,29 @@ try
 
     var app = builder.Build();
 
-    if (app.Environment.IsDevelopment())
+    app.UseForwardedHeaders();
+
+    if (!app.Environment.IsDevelopment())
     {
-        app.MapOpenApi();
-        app.MapScalarApiReference();
+        app.UseHsts();
+        app.UseHttpsRedirection();
     }
 
     app.UseMiddleware<ExceptionHandlingMiddleware>();
+    app.UseMiddleware<SecurityHeadersMiddleware>();
+    app.UseMiddleware<GlobalRateLimitMiddleware>();
     app.UseDefaultFiles();
     app.UseStaticFiles();
     app.UseCors();
     app.UseRateLimiter();
     app.UseAuthentication();
     app.UseAuthorization();
+
+    if (app.Environment.IsDevelopment())
+    {
+        app.MapOpenApi();
+        app.MapScalarApiReference();
+    }
 
     app.MapControllers();
     app.MapFallbackToFile("index.html");
@@ -62,15 +77,15 @@ try
         }
     });
 
-    if (args.Contains("--seed"))
-    {
-        await SeedRunner.EjecutarAsync(app.Services, app.Configuration);
-        return 0;
-    }
+    var runMigrations = string.Equals(
+        Environment.GetEnvironmentVariable("RUN_MIGRATIONS"),
+        "true",
+        StringComparison.OrdinalIgnoreCase);
 
-    if (app.Environment.IsDevelopment())
+    if (args.Contains("--seed") || runMigrations)
     {
         await SeedRunner.EjecutarAsync(app.Services, app.Configuration);
+        if (args.Contains("--seed")) return 0;
     }
 
     app.Run();
@@ -89,3 +104,6 @@ finally
 {
     await Log.CloseAndFlushAsync();
 }
+
+
+public partial class Program { }

@@ -1,4 +1,4 @@
-﻿const API = (window.TURNOS_API || 'http://localhost:5031') + '/api';
+const API = (window.TURNOS_API || 'http://localhost:5031') + '/api';
 const state = {
   token: null,
   user: null,
@@ -130,12 +130,17 @@ function showView(name) {
   views.forEach((v) => {
     $('view-' + v).classList.toggle('hidden', v !== name);
     const nav = document.querySelector(`.nav-item[data-view="${v}"]`);
-    if (nav) nav.classList.toggle('active', v === name);
+    if (nav) {
+      const active = v === name;
+      nav.classList.toggle('active', active);
+      if (active) nav.setAttribute('aria-current', 'page');
+      else nav.removeAttribute('aria-current');
+    }
   });
   const titles = {
-    dashboard: ['Inicio', 'Resumen operativo de la clínica.'],
-    turnos: ['Turnos', 'Gestión y seguimiento de la agenda.'],
-    nuevo: ['Nuevo turno', 'Reservá un turno según disponibilidad real.'],
+    dashboard: ['Inicio', 'Resumen operativo de la cl?nica.'],
+    turnos: ['Agenda', 'Gesti?n y seguimiento de la agenda.'],
+    nuevo: ['Nuevo turno', 'Reserv? un turno seg?n disponibilidad real.'],
   };
   $('pageTitle').textContent = titles[name][0];
   $('pageSub').textContent = titles[name][1];
@@ -223,8 +228,8 @@ function renderDash(items) {
   }
   body.innerHTML = items.slice(0, 8).map((t) => `
     <tr>
-      <td><strong>${escapeHtml(t.codigo)}</strong></td>
-      <td>${escapeHtml(fmtDateTime(t.fechaInicio))}</td>
+      <td><span class="code-value mono">${escapeHtml(t.codigo)}</span></td>
+      <td><span class="mono">${escapeHtml(fmtDateTime(t.fechaInicio))}</span></td>
       <td>${escapeHtml(t.paciente)}</td>
       <td>${escapeHtml(t.doctor)}</td>
       <td>${badge(t.estado)}</td>
@@ -299,8 +304,8 @@ async function loadTurnos() {
     }
     $('turnosBody').innerHTML = items.map((t) => `
       <tr>
-        <td><strong>${escapeHtml(t.codigo)}</strong></td>
-        <td>${escapeHtml(fmtDateTime(t.fechaInicio))}</td>
+        <td><span class="code-value mono">${escapeHtml(t.codigo)}</span></td>
+        <td><span class="mono">${escapeHtml(fmtDateTime(t.fechaInicio))}</span></td>
         <td>${escapeHtml(t.paciente)}</td>
         <td>${escapeHtml(t.doctor)}</td>
         <td>${escapeHtml(t.servicio)}</td>
@@ -413,7 +418,7 @@ async function loadSlots() {
       resetSlots('No hay horarios disponibles para esa fecha.');
       return;
     }
-    $('slots').innerHTML = slots.map((s) => `<button type="button" class="slot" data-inicio="${escapeHtml(s.inicio)}">${escapeHtml(fmtTime(s.inicio))}</button>`).join('');
+    $('slots').innerHTML = slots.map((s) => `<button type="button" class="slot mono" data-inicio="${escapeHtml(s.inicio)}">${escapeHtml(fmtTime(s.inicio))}</button>`).join('');
     setCreateEnabled(false);
   } catch (e) {
     resetSlots(e.message || 'No se pudo cargar disponibilidad.');
@@ -461,8 +466,29 @@ async function submitTurno(ev) {
 }
 
 function bind() {
+  const btnMenu = $('btnMenu');
+  const sidebarBackdrop = $('sidebarBackdrop');
+  const closeMenu = () => {
+    document.body.classList.remove('menu-open');
+    if (btnMenu) btnMenu.setAttribute('aria-expanded', 'false');
+  };
+  const openMenu = () => {
+    document.body.classList.add('menu-open');
+    if (btnMenu) btnMenu.setAttribute('aria-expanded', 'true');
+  };
+  if (btnMenu) {
+    btnMenu.addEventListener('click', () => {
+      if (document.body.classList.contains('menu-open')) closeMenu(); else openMenu();
+    });
+  }
+  if (sidebarBackdrop) sidebarBackdrop.addEventListener('click', closeMenu);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+
   document.querySelectorAll('.nav-item[data-view]').forEach((btn) => {
-    btn.addEventListener('click', () => showView(btn.dataset.view));
+    btn.addEventListener('click', () => {
+      showView(btn.dataset.view);
+      closeMenu();
+    });
   });
 
   $('loginForm').addEventListener('submit', (e) => {
