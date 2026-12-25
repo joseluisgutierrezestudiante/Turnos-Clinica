@@ -12,6 +12,8 @@
       - "${MYSQL_PORT:-3306}:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+    networks:
+      - turnosclinica-net
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
       interval: 10s
@@ -42,6 +44,18 @@
       Cors__Origenes__1: ${CORS_ORIGIN_1:-http://localhost:4200}
     ports:
       - "${API_PORT:-5031}:8080"
+    networks:
+      - turnosclinica-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+networks:
+  turnosclinica-net:
+    driver: bridge
 
 volumes:
   mysql_data:
