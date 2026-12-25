@@ -46,6 +46,10 @@
             <span class="nav-index" aria-hidden="true">03</span>
             <span class="nav-label">Nuevo turno</span>
           </button>
+          <button class="nav-item" data-view="catalogo">
+            <span class="nav-index" aria-hidden="true">04</span>
+            <span class="nav-label">Catálogos</span>
+          </button>
         </nav>
       </div>
 
@@ -352,6 +356,37 @@
             <div class="info-card">
               <p class="info-card-label">Asignación segura</p>
               <p class="info-card-text">La reserva valida solapes y bloquea la asignación para evitar doble turno en el mismo recurso.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="view hidden" id="view-catalogo">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Catálogos</p>
+              <h2 class="section-title" id="catalogoTitle">Catálogo</h2>
+              <p class="section-sub" id="catalogoSub">Gestión de datos maestros.</p>
+            </div>
+            <div class="section-head-actions">
+              <div class="btn-group" style="display:flex;gap:0.5rem;">
+                <button class="btn btn-secondary btn-sm" onclick="loadCatalogo('doctores', 1)" type="button">Doctores</button>
+                <button class="btn btn-secondary btn-sm" onclick="loadCatalogo('pacientes', 1)" type="button">Pacientes</button>
+                <button class="btn btn-secondary btn-sm" onclick="loadCatalogo('servicios', 1)" type="button">Servicios</button>
+                <button class="btn btn-secondary btn-sm" onclick="loadCatalogo('especialidades', 1)" type="button">Especialidades</button>
+                <button class="btn btn-secondary btn-sm" onclick="loadCatalogo('consultorios', 1)" type="button">Consultorios</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="table-wrap">
+              <table class="table table-ops">
+                <thead id="catalogoThead"></thead>
+                <tbody id="catalogoTbody"></tbody>
+              </table>
+            </div>
+            <div class="table-foot">
+              <p class="table-meta" id="catalogoMeta">0 registro(s)</p>
             </div>
           </div>
         </section>

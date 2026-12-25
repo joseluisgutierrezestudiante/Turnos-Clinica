@@ -10,10 +10,15 @@ const state = {
   pageSize: 10,
   total: 0,
   totalPages: 1,
+  catalogoActual: null,
+  catalogoItems: [],
+  catalogoTotal: 0,
+  catalogoPage: 1,
+  catalogoPageSize: 10,
 };
 
 const $ = (id) => document.getElementById(id);
-const views = ['dashboard', 'turnos', 'nuevo'];
+const views = ['dashboard', 'turnos', 'nuevo', 'catalogo'];
 
 function toast(msg, type) {
   const el = $('toast');
@@ -140,12 +145,14 @@ function showView(name) {
   const titles = {
     dashboard: ['Inicio', 'Resumen operativo de la cl?nica.'],
     turnos: ['Agenda', 'Gesti?n y seguimiento de la agenda.'],
-    nuevo: ['Nuevo turno', 'Reserv? un turno seg?n disponibilidad real.'],
+    nuevo: ['Nuevo turno', 'Reservá un turno según disponibilidad real.'],
+    catalogo: ['Catálogos', 'Gestión de datos maestros del sistema.']
   };
   $('pageTitle').textContent = titles[name][0];
   $('pageSub').textContent = titles[name][1];
   if (name === 'turnos') loadTurnos();
   if (name === 'nuevo') loadFormData();
+  if (name === 'catalogo') loadCatalogo(state.catalogoActual || 'doctores', 1);
 }
 
 async function checkHealth() {
@@ -248,6 +255,99 @@ async function loadDashboard() {
     renderDash(items);
   } catch (e) {
     $('dashTurnosBody').innerHTML = `<tr><td colspan="5" class="empty">${escapeHtml(e.message)}</td></tr>`;
+  }
+}
+
+async function loadCatalogo(tipo, pagina = 1) {
+  if (!state.user) return;
+  const endpoints = {
+    doctores: '/doctores?activo=true&tamano=100',
+    pacientes: '/pacientes?activo=true&tamano=100',
+    servicios: '/servicios?activo=true&tamano=100',
+    especialidades: '/especialidades?activo=true&tamano=100',
+    consultorios: '/consultorios?activo=true&tamano=100'
+  };
+  const url = endpoints[tipo];
+  if (!url) return;
+
+  state.catalogoActual = tipo;
+  state.catalogoPage = pagina;
+
+  try {
+    const data = await api(`${url}&pagina=${pagina}`);
+    state.catalogoItems = data.items || [];
+    state.catalogoTotal = Number(data.total || 0);
+    renderCatalogo();
+  } catch (e) {
+    toast('No se pudo cargar ' + tipo + ': ' + e.message, 'error');
+  }
+}
+
+function renderCatalogo() {
+  const body = $('catalogoBody');
+  const title = $('catalogoTitle');
+  const labels = {
+    doctores: 'Doctores',
+    pacientes: 'Pacientes',
+    servicios: 'Servicios',
+    especialidades: 'Especialidades',
+    consultorios: 'Consultorios'
+  };
+  title.textContent = labels[state.catalogoActual] || 'Catálogo';
+
+  const cols = {
+    doctores: ['Nombre', 'Email', 'Especialidad', 'Matrícula', 'Acciones'],
+    pacientes: ['Nombre', 'Apellidos', 'Nro. Historia', 'Email', 'Teléfono', 'Acciones'],
+    servicios: ['Nombre', 'Especialidad', 'Duración', 'Precio', 'Acciones'],
+    especialidades: ['Nombre', 'Descripción', 'Acciones'],
+    consultorios: ['Nombre', 'Piso', 'Acciones']
+  };
+
+  const columnas = cols[state.catalogoActual] || [];
+  const thead = `<tr>${columnas.map(c => `<th>${escapeHtml(c)}</th>`).join('')}</tr>`;
+
+  let rows = '';
+  if (state.catalogoItems.length === 0) {
+    rows = `<tr><td colspan="${columnas.length}" class="empty">Sin registros.</td></tr>`;
+  } else {
+    rows = state.catalogoItems.map((item, i) => {
+      const values = {
+        doctores: [item.nombre, item.email, item.especialidad || '-', item.matricula || '-'],
+        pacientes: [item.nombre, item.apellidos || '-', item.numeroHistoria, item.email || '-', item.telefono || '-'],
+        servicios: [item.nombre, item.especialidad || '-', item.duracionMin + ' min', '$' + item.precio],
+        especialidades: [item.nombre, item.descripcion || '-'],
+        consultorios: [item.nombre, item.piso || '-']
+      }[state.catalogoActual] || [];
+
+      const celdas = values.map(v => `<td>${escapeHtml(String(v))}</td>`).join('');
+      const btnEliminar = state.user.rol === 'ADMIN'
+        ? `<button class="btn btn-danger btn-sm" onclick="eliminarCatalogo('${state.catalogoActual}', ${item.id})" type="button">Eliminar</button>`
+        : '';
+
+      return `<tr>${celdas}<td class="actions">${btnEliminar}</td></tr>`;
+    }).join('');
+  }
+
+  $('catalogoThead').innerHTML = thead;
+  $('catalogoTbody').innerHTML = rows;
+  $('catalogoMeta').textContent = `${state.catalogoTotal} registro(s)`;
+}
+
+async function eliminarCatalogo(tipo, id) {
+  if (!confirm('¿Está seguro de eliminar este registro?')) return;
+  const endpoints = {
+    doctores: '/doctores/',
+    pacientes: '/pacientes/',
+    servicios: '/servicios/',
+    especialidades: '/especialidades/',
+    consultorios: '/consultorios/'
+  };
+  try {
+    await api(endpoints[tipo] + id, { method: 'DELETE' });
+    toast('Registro eliminado.', 'ok');
+    loadCatalogo(tipo, state.catalogoPage);
+  } catch (e) {
+    toast('No se pudo eliminar: ' + e.message, 'error');
   }
 }
 
