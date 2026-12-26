@@ -15,17 +15,18 @@ const state = {
   catalogoTotal: 0,
   catalogoPage: 1,
   catalogoPageSize: 10,
+  loading: {},
 };
 
 const $ = (id) => document.getElementById(id);
 const views = ['dashboard', 'turnos', 'nuevo', 'catalogo'];
 
-function toast(msg, type) {
+function toast(msg, type, duration = 3000) {
   const el = $('toast');
   el.textContent = msg;
   el.className = 'toast show' + (type ? ' toast-' + type : '');
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => el.classList.remove('show', 'toast-ok', 'toast-error'), 2600);
+  toast._t = setTimeout(() => el.classList.remove('show', 'toast-ok', 'toast-error'), duration);
 }
 
 function fmtDateTime(iso) {
@@ -58,6 +59,12 @@ function badge(estado) {
   const label = labels[e] || e || '-';
   const cls = e.toLowerCase().replace(/[^a-z_]/g, '');
   return `<span class="badge badge-${cls}">${escapeHtml(label)}</span>`;
+}
+
+function setLoading(key, isLoading) {
+  state.loading[key] = isLoading;
+  const btn = $('btn' + key.charAt(0).toUpperCase() + key.slice(1));
+  if (btn) btn.disabled = isLoading;
 }
 
 async function api(path, opts = {}) {
@@ -133,7 +140,16 @@ function syncSession() {
 
 function showView(name) {
   views.forEach((v) => {
-    $('view-' + v).classList.toggle('hidden', v !== name);
+    const el = $('view-' + v);
+    if (v === name) {
+      el.classList.remove('hidden');
+      // Pequeño delay para permitir la transición de opacidad
+      requestAnimationFrame(() => { el.style.opacity = '1'; el.style.transform = 'none'; });
+    } else {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(4px)';
+      setTimeout(() => el.classList.add('hidden'), 220);
+    }
     const nav = document.querySelector(`.nav-item[data-view="${v}"]`);
     if (nav) {
       const active = v === name;
@@ -143,8 +159,8 @@ function showView(name) {
     }
   });
   const titles = {
-    dashboard: ['Inicio', 'Resumen operativo de la cl?nica.'],
-    turnos: ['Agenda', 'Gesti?n y seguimiento de la agenda.'],
+    dashboard: ['Inicio', 'Resumen operativo de la clínica.'],
+    turnos: ['Agenda', 'Gestión y seguimiento de la agenda.'],
     nuevo: ['Nuevo turno', 'Reservá un turno según disponibilidad real.'],
     catalogo: ['Catálogos', 'Gestión de datos maestros del sistema.']
   };
@@ -310,7 +326,7 @@ function renderCatalogo() {
   if (state.catalogoItems.length === 0) {
     rows = `<tr><td colspan="${columnas.length}" class="empty">Sin registros.</td></tr>`;
   } else {
-    rows = state.catalogoItems.map((item, i) => {
+    rows = state.catalogoItems.map((item) => {
       const values = {
         doctores: [item.nombre, item.email, item.especialidad || '-', item.matricula || '-'],
         pacientes: [item.nombre, item.apellidos || '-', item.numeroHistoria, item.email || '-', item.telefono || '-'],
@@ -531,6 +547,8 @@ async function submitTurno(ev) {
   const ok = $('turnoOk');
   err.textContent = '';
   ok.textContent = '';
+
+  // Validación ligera en cliente
   if (!state.user) { err.textContent = 'Iniciá sesión primero.'; return; }
   if (!state.selectedSlot) { err.textContent = 'Seleccioná un horario disponible.'; return; }
 
